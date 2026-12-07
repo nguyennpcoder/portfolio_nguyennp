@@ -287,9 +287,13 @@ export const stats = [
   { value: 4, suffix: "", label: "Years of IT study" },
 ];
 
-/** Structured CV page — content is rendered section-by-section from this file. */
+/** Primary CTA links to the in-app viewer at `href`.
+ *  `file` is the raw PDF; `preview` is a page-1 raster for reliable mobile viewing. */
 export const cv = {
   href: "/cv",
+  file: "/CV_NguyenPhuocNguyen_FullstackDeveloper.pdf",
+  fileName: "CV_NguyenPhuocNguyen_FullstackDeveloper.pdf",
+  preview: "/cv/preview.png",
 } as const;
 
 export const navItems = [

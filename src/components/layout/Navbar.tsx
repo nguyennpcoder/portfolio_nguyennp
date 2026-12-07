@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { DownloadSimple, EnvelopeSimple, List, X } from "@phosphor-icons/react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { EnvelopeSimple, FileText, List, X } from "@phosphor-icons/react";
 import { cv, navItems, profile } from "@/data/cv";
 import { useActiveSection } from "@/lib/hooks";
 import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
@@ -15,6 +16,7 @@ export function Navbar() {
   const [open, setOpen] = useState(false);
   const active = useActiveSection(NAV_IDS);
   const { scrollTo, stop, start } = useSmoothScroll();
+  const scrollTimer = useRef<number | null>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -37,9 +39,30 @@ export function Navbar() {
     };
   }, [open, stop, start]);
 
+  useEffect(() => {
+    return () => {
+      if (scrollTimer.current !== null) window.clearTimeout(scrollTimer.current);
+    };
+  }, []);
+
   const go = (id: string) => {
+    const wasOpen = open;
+    // Resume Lenis + unlock overflow before the jump. While the sheet is open
+    // Lenis is stopped and `scrollTo` would otherwise be a no-op on mobile.
+    start();
+    document.documentElement.style.overflow = "";
     setOpen(false);
-    scrollTo(`#${id}`);
+
+    if (scrollTimer.current !== null) window.clearTimeout(scrollTimer.current);
+
+    const run = () => scrollTo(`#${id}`);
+
+    if (wasOpen) {
+      // Wait one paint after unlock so layout/overflow settle, then scroll.
+      scrollTimer.current = window.setTimeout(run, 60);
+    } else {
+      run();
+    }
   };
 
   return (
@@ -96,14 +119,14 @@ export function Navbar() {
         </ul>
 
         <div className="flex items-center gap-2">
-          <a
-            href={cv.file}
-            download={cv.fileName}
+          <Link
+            href={cv.href}
+            prefetch={false}
             className="hidden h-11 cursor-pointer items-center gap-2 rounded-pill border border-border bg-surface/70 px-4 text-sm font-medium text-foreground transition-colors duration-200 hover:border-line-strong hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex"
           >
-            <DownloadSimple size={16} weight="bold" aria-hidden="true" />
-            <span className="hidden md:inline">Download CV</span>
-          </a>
+            <FileText size={16} weight="bold" aria-hidden="true" />
+            <span className="hidden md:inline">View CV</span>
+          </Link>
           <button
             type="button"
             onClick={() => go("contact")}
@@ -154,14 +177,19 @@ export function Navbar() {
           ))}
         </ul>
         <div className="mt-2 flex gap-2 px-1 pb-1">
-          <a
-            href={cv.file}
-            download={cv.fileName}
+          <Link
+            href={cv.href}
+            prefetch={false}
+            onClick={() => {
+              start();
+              document.documentElement.style.overflow = "";
+              setOpen(false);
+            }}
             className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-pill border border-border bg-surface text-sm font-medium text-foreground"
           >
-            <DownloadSimple size={16} weight="bold" aria-hidden="true" />
-            CV
-          </a>
+            <FileText size={16} weight="bold" aria-hidden="true" />
+            View CV
+          </Link>
           <button
             type="button"
             onClick={() => go("contact")}

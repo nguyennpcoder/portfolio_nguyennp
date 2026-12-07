@@ -5,8 +5,8 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUpRight,
-  DownloadSimple,
   EnvelopeSimple,
+  FileText,
   GithubLogo,
   LinkedinLogo,
   MapPin,
@@ -231,9 +231,9 @@ export function Hero() {
               View projects
               <ArrowRight size={18} weight="bold" aria-hidden="true" />
             </Button>
-            <Button size="lg" variant="ghost" href={cv.file} download={cv.fileName}>
-              <DownloadSimple size={18} weight="bold" aria-hidden="true" />
-              Download CV
+            <Button size="lg" variant="ghost" href={cv.href}>
+              <FileText size={18} weight="bold" aria-hidden="true" />
+              View CV
             </Button>
           </div>
 

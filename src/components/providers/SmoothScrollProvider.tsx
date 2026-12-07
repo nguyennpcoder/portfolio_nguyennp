@@ -96,9 +96,17 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
       const duration = options?.duration ?? 1.1;
       const lenis = lenisRef.current;
 
+      // Menu lock calls stop(); always resume before a programmatic jump or
+      // Lenis treats scrollTo as a no-op while `lenis-stopped` is active.
+      lenis?.start();
+
+      const nativeTo = (top: number) => {
+        window.scrollTo({ top, behavior: "smooth" });
+      };
+
       if (typeof target === "number") {
         if (lenis) lenis.scrollTo(target, { offset, duration });
-        else window.scrollTo({ top: target + offset, behavior: "smooth" });
+        else nativeTo(target + offset);
         return;
       }
 
@@ -110,8 +118,11 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
       if (lenis) {
         lenis.scrollTo(element as HTMLElement, { offset, duration });
       } else {
-        const top = element.getBoundingClientRect().top + window.scrollY + offset;
-        window.scrollTo({ top, behavior: "smooth" });
+        const top =
+          (element as HTMLElement).getBoundingClientRect().top +
+          window.scrollY +
+          offset;
+        nativeTo(top);
       }
     },
     [],

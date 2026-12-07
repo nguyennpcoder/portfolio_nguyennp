@@ -287,10 +287,9 @@ export const stats = [
   { value: 4, suffix: "", label: "Years of IT study" },
 ];
 
-/** The CV PDF lives in `public/` so it ships with the static export. */
+/** Structured CV page — content is rendered section-by-section from this file. */
 export const cv = {
-  file: "/CV_NguyenPhuocNguyen_FullstackDeveloper.pdf",
-  fileName: "CV_NguyenPhuocNguyen_FullstackDeveloper.pdf",
+  href: "/cv",
 } as const;
 
 export const navItems = [

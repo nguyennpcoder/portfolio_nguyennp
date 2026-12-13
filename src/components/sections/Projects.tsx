@@ -8,7 +8,9 @@ import {
   Check,
   GithubLogo,
   LockKey,
+  Plus,
   Sparkle,
+  X,
 } from "@phosphor-icons/react";
 import { projects } from "@/data/cv";
 import { gsap, useGSAP } from "@/lib/gsap";
@@ -18,6 +20,41 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Chip } from "@/components/ui/Chip";
 import { TiltCard } from "@/components/ui/TiltCard";
 import { Button } from "@/components/ui/Button";
+
+/**
+ * macOS Safari-style tab strip used as the top chrome of each project card.
+ * Decorative: it frames the real screenshot like a browser window without
+ * pretending to be interactive browser UI.
+ */
+function BrowserTabBar({ title }: { title: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="relative flex h-10 shrink-0 items-end border-b border-border bg-background-subtle/90 px-3"
+    >
+      {/* Traffic lights */}
+      <div className="absolute left-3 top-1/2 flex -translate-y-1/2 items-center gap-1.5">
+        <span className="size-2.5 rounded-full bg-[#ff5f57]" />
+        <span className="size-2.5 rounded-full bg-[#febc2e]" />
+        <span className="size-2.5 rounded-full bg-[#28c840]" />
+      </div>
+
+      {/* Active tab, bottom edge blending into the page below */}
+      <div className="safari-tab relative ml-14 flex h-7 min-w-0 max-w-[62%] items-center gap-2 border border-b-0 border-border px-2.5">
+        <span className="size-3 shrink-0 rounded-[4px] bg-gradient-to-br from-violet-400 to-azure-400" />
+        <span className="truncate font-mono text-[10px] tracking-[0.02em] text-foreground/75">
+          {title}
+        </span>
+        <X size={10} weight="bold" className="shrink-0 text-muted-foreground/60" />
+      </div>
+
+      {/* New tab */}
+      <span className="absolute right-3 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded-md text-muted-foreground/70">
+        <Plus size={12} weight="bold" />
+      </span>
+    </div>
+  );
+}
 
 export function Projects() {
   const pinRef = useRef<HTMLDivElement>(null);
@@ -95,8 +132,11 @@ export function Projects() {
               max={4}
             >
               <article className="group/article flex h-full flex-col overflow-hidden rounded-card border border-border bg-surface/85 shadow-soft backdrop-blur-sm transition-shadow duration-300 hover:shadow-lift">
-                {/* Representative screenshot for the project. Height follows the viewport
-                    so the whole card always fits inside the pinned full-height band. */}
+                <BrowserTabBar title={project.name} />
+
+                {/* Representative screenshot framed as the browser page below
+                    the tab strip. Height follows the viewport so the whole card
+                    always fits inside the pinned full-height band. */}
                 <div className="relative h-[clamp(8rem,17svh,11rem)] shrink-0 overflow-hidden border-b border-border">
                   <Image
                     src={project.image.src}
@@ -107,34 +147,31 @@ export function Projects() {
                   />
                   <span
                     aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-surface via-surface/15 to-transparent"
+                    className="absolute inset-0 bg-gradient-to-t from-surface/85 via-transparent to-transparent"
                   />
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-3.5 top-3.5 flex h-7 items-center rounded-pill border border-white/10 bg-background/70 px-3 font-mono text-[10px] tracking-[0.2em] text-foreground backdrop-blur-md"
+                  >
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
                 </div>
 
                 <div className="flex flex-1 flex-col p-5 md:p-6">
-                  <div className="flex items-start justify-between gap-4">
-                    <span className="font-mono text-xs text-muted-foreground">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <span className="rounded-pill bg-primary-tint px-3 py-1 font-mono text-[11px] text-primary-text">
-                      {project.period}
-                    </span>
-                  </div>
-
-                  <h3 className="mt-3.5 font-display text-xl font-semibold tracking-[-0.02em] text-foreground md:text-2xl">
-                    {project.name}
-                  </h3>
-                  <p className="mt-1.5 text-sm font-medium text-primary-text">
-                    {project.role}
-                  </p>
-
-                  <div className="mt-3.5 flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2">
                     {project.tags.map((tag) => (
                       <Chip key={tag} tone="primary">
                         {tag}
                       </Chip>
                     ))}
                   </div>
+
+                  <h3 className="mt-3.5 font-display text-xl font-semibold tracking-[-0.02em] text-foreground md:text-2xl">
+                    {project.name}
+                  </h3>
+                  <p className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                    {project.role} · {project.period}
+                  </p>
 
                   <div className="my-3.5 hairline" />
 

@@ -29,6 +29,21 @@ export function useReducedMotion(): boolean {
 }
 
 /**
+ * Document visibility, subscribed through React's external store. Looping
+ * CSS/GSAP work reads this and parks itself while the tab is hidden.
+ */
+export function usePageVisible(): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      document.addEventListener("visibilitychange", onChange);
+      return () => document.removeEventListener("visibilitychange", onChange);
+    },
+    () => document.visibilityState === "visible",
+    () => true,
+  );
+}
+
+/**
  * Scroll-spy: returns the id of the section currently closest to the top of
  * the viewport. DOM order drives which section wins ties.
  */

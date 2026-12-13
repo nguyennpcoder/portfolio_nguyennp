@@ -2,35 +2,30 @@
 
 import { useRef } from "react";
 import {
-  ArrowDown,
   ArrowRight,
-  ArrowUpRight,
   EnvelopeSimple,
   FileText,
   GithubLogo,
   LinkedinLogo,
   MapPin,
-  Phone,
 } from "@phosphor-icons/react";
-import { cv, profile, skillGroups, stats } from "@/data/cv";
+import { cv, profile, stats } from "@/data/cv";
 import { gsap, SplitText, useGSAP, prefersReducedMotion } from "@/lib/gsap";
 import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
 import { Button } from "@/components/ui/Button";
 import { Counter } from "@/components/ui/Counter";
-import { Chip } from "@/components/ui/Chip";
-import { Avatar } from "@/components/ui/Avatar";
-import { OrbitField } from "@/components/ui/OrbitField";
-
-const HERO_STACK = ["Java 17", "Spring Boot 3", "React", "Next.js 14", "Kafka", "Redis"];
+import { StackDeck } from "@/components/hero/StackDeck";
+import { HERO_CONFIG } from "@/components/hero/hero.config";
 
 export function Hero() {
   const rootRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const spotlightRef = useRef<HTMLDivElement>(null);
   const { scrollTo } = useSmoothScroll();
 
   useGSAP(
     () => {
-      let removeTilt: (() => void) | undefined;
+      let removeSpotlight: (() => void) | undefined;
 
       if (prefersReducedMotion()) return;
 
@@ -56,7 +51,7 @@ export function Hero() {
       if (document.fonts?.status === "loaded") runSplit();
       else document.fonts?.ready.then(runSplit);
 
-      // Entrance for the supporting copy and panel. Transform-only for the same
+      // Entrance for the supporting copy and deck. Transform-only for the same
       // reason as above: text keeps its final, audited colour from frame one.
       gsap.from("[data-hero-fade]", {
         y: 18,
@@ -66,84 +61,185 @@ export function Hero() {
         delay: 0.35,
       });
 
-      // Parallax on decorative layers only — never on text.
-      gsap.utils.toArray<HTMLElement>("[data-parallax]").forEach((layer) => {
-        const speed = Number(layer.dataset.parallax) || 10;
-        gsap.to(layer, {
-          yPercent: speed,
-          xPercent: speed * 0.35,
-          scale: 1 + Math.abs(speed) / 120,
-          ease: "none",
-          scrollTrigger: {
-            trigger: rootRef.current,
-            start: "top top",
-            end: "bottom top",
-            scrub: 0.8,
-          },
-        });
-      });
-
-      // Hero settles away as you scroll past it: transform only, so the copy
-      // keeps its audited colour and contrast at every scroll position.
-      const exit = rootRef.current?.querySelector<HTMLElement>("[data-hero-exit]");
-      if (exit) {
-        gsap.to(exit, {
-          y: -56,
-          scale: 0.985,
-          ease: "none",
-          scrollTrigger: {
-            trigger: rootRef.current,
-            start: "top top",
-            end: "bottom 45%",
-            scrub: 0.9,
-          },
-        });
-      }
-
-      // Pointer tilt on the profile panel — a small 3D lean that follows the
-      // cursor and eases back to rest, matching the orbit field inside it.
-      const tilt = rootRef.current?.querySelector<HTMLElement>("[data-tilt]");
       const finePointer = window.matchMedia("(pointer: fine)").matches;
-      if (tilt && finePointer) {
-        gsap.set(tilt, { transformPerspective: 1100, transformOrigin: "50% 50%" });
-        const toX = gsap.quickTo(tilt, "rotationX", { duration: 0.75, ease: "power3.out" });
-        const toY = gsap.quickTo(tilt, "rotationY", { duration: 0.75, ease: "power3.out" });
-        const clamp = (value: number) => Math.max(-1, Math.min(1, value));
+
+      // Banner spotlight: a 520px violet radial glow that eases after the
+      // pointer inside the hero section.
+      const spot = spotlightRef.current;
+      const section = rootRef.current;
+      if (spot && section && finePointer) {
+        const toX = gsap.quickTo(spot, "x", { duration: 0.4, ease: "power2.out" });
+        const toY = gsap.quickTo(spot, "y", { duration: 0.4, ease: "power2.out" });
 
         const onMove = (event: PointerEvent) => {
-          const rect = tilt.getBoundingClientRect();
-          const near =
-            event.clientX > rect.left - 180 &&
-            event.clientX < rect.right + 180 &&
-            event.clientY > rect.top - 180 &&
-            event.clientY < rect.bottom + 180;
-          if (!near) {
-            toX(0);
-            toY(0);
-            return;
-          }
-          const nx = clamp((event.clientX - (rect.left + rect.width / 2)) / (rect.width / 2));
-          const ny = clamp((event.clientY - (rect.top + rect.height / 2)) / (rect.height / 2));
-          toY(nx * 5);
-          toX(ny * -4);
+          const rect = section.getBoundingClientRect();
+          toX(event.clientX - rect.left - 260);
+          toY(event.clientY - rect.top - 260);
+          gsap.to(spot, { opacity: 1, duration: 0.3, overwrite: "auto" });
         };
-        const onLeaveWindow = () => {
-          toX(0);
-          toY(0);
+        const onLeave = () => {
+          gsap.to(spot, { opacity: 0, duration: 0.5, overwrite: "auto" });
         };
-        window.addEventListener("pointermove", onMove, { passive: true });
-        document.documentElement.addEventListener("pointerleave", onLeaveWindow);
-        removeTilt = () => {
-          window.removeEventListener("pointermove", onMove);
-          document.documentElement.removeEventListener("pointerleave", onLeaveWindow);
+
+        section.addEventListener("pointermove", onMove, { passive: true });
+        section.addEventListener("pointerleave", onLeave);
+        removeSpotlight = () => {
+          section.removeEventListener("pointermove", onMove);
+          section.removeEventListener("pointerleave", onLeave);
         };
       }
 
       return () => {
         cancelled = true;
         split?.revert();
-        removeTilt?.();
+        removeSpotlight?.();
       };
+    },
+    { scope: rootRef },
+  );
+
+  // Pinned desktop choreography ported from the `portfolio_nguyen copy`
+  // build: the four capability cards fan out around the profile card, then
+  // flatten into a row while the name recedes. Mobile keeps the static pile
+  // and turns it into a scroll-snap carousel (see globals.css).
+  useGSAP(
+    () => {
+      const section = rootRef.current;
+      if (!section) return;
+
+      const mm = gsap.matchMedia();
+
+      mm.add(
+        "(min-width: 1280px) and (prefers-reduced-motion: no-preference)",
+        () => {
+          const cards = gsap.utils.toArray<HTMLElement>(
+            section.querySelectorAll("[data-deck-card]"),
+          );
+          const deck = section.querySelector<HTMLElement>("[data-deck-scroll]");
+          const name = section.querySelector<HTMLElement>("[data-hero-name]");
+          const fades = gsap.utils.toArray<HTMLElement>(
+            section.querySelectorAll("[data-hero-fade]"),
+          );
+          const statsRow = section.querySelector<HTMLElement>("[data-hero-stats]");
+          if (!deck || !name || cards.length === 0) return;
+
+          const initial = HERO_CONFIG.deck.initial;
+          cards.forEach((card, index) => {
+            const item = initial[Math.min(index, initial.length - 1)];
+            gsap.set(card, {
+              x: item.x,
+              y: item.y,
+              z: item.z,
+              rotate: item.rotate,
+            });
+          });
+
+          if (statsRow) gsap.set(statsRow, { opacity: 0 });
+
+          /* Each segment owns its scroll range, so the fan can never reach the
+             row state and xPercent never adds up on a scrub tick. */
+          const tl = gsap.timeline({
+            defaults: { ease: "none" },
+            scrollTrigger: {
+              trigger: section,
+              start: "top top",
+              end: "+=120%",
+              pin: true,
+              pinSpacing: true,
+              scrub: 0.8,
+              anticipatePin: 1,
+              invalidateOnRefresh: true,
+              onToggle: (self) => {
+                section.dataset.pinned = self.isActive ? "true" : "false";
+              },
+            },
+          });
+
+          tl.fromTo(
+            name,
+            { scale: 1, opacity: 1, yPercent: 0 },
+            {
+              scale: 0.85,
+              opacity: 0.16,
+              yPercent: -7,
+              duration: 0.5,
+              ease: "power1.out",
+            },
+            0,
+          )
+            .fromTo(
+              fades,
+              { opacity: 1, y: 0 },
+              {
+                opacity: 0,
+                y: -28,
+                duration: 0.3,
+                stagger: 0.012,
+                ease: "power1.in",
+              },
+              0,
+            )
+            .to(
+              deck,
+              {
+                rotationY: HERO_CONFIG.deck.rotateY,
+                duration: 0.5,
+                ease: "power1.inOut",
+              },
+              0,
+            )
+            .to(
+              cards,
+              {
+                x: (index: number) => HERO_CONFIG.deck.fan[index]?.x ?? 0,
+                y: (index: number) => HERO_CONFIG.deck.fan[index]?.y ?? 0,
+                z: (index: number) => HERO_CONFIG.deck.fan[index]?.z ?? 0,
+                rotate: (index: number) => HERO_CONFIG.deck.fan[index]?.rotate ?? 0,
+                duration: 0.5,
+                stagger: 0.02,
+                ease: "power2.out",
+              },
+              0,
+            );
+
+          if (statsRow) {
+            tl.to(statsRow, { opacity: 1, duration: 0.14, ease: "power1.out" }, 0.5);
+          }
+
+          tl.to(
+            cards,
+            {
+              x: 0,
+              xPercent: (index: number) =>
+                (index - 2) * HERO_CONFIG.deck.rowStepPercent,
+              y: 0,
+              z: 0,
+              rotate: 0,
+              duration: 0.33,
+              stagger: 0.012,
+              ease: "power2.inOut",
+              immediateRender: false,
+            },
+            0.5,
+          ).to(
+            deck,
+            {
+              xPercent: HERO_CONFIG.deck.rowShiftPercent,
+              scale: HERO_CONFIG.deck.rowScale,
+              duration: 0.42,
+              ease: "power2.inOut",
+              immediateRender: false,
+            },
+            0.5,
+          );
+
+          return () => {
+            section.dataset.pinned = "false";
+          };
+        },
+      );
+
+      return () => mm.revert();
     },
     { scope: rootRef },
   );
@@ -154,17 +250,8 @@ export function Hero() {
       ref={rootRef}
       className="relative isolate mx-auto flex min-h-svh max-w-6xl flex-col justify-center px-6 pb-20 pt-32 md:px-8 md:pt-36"
     >
-      {/* Deep-space stage bleeding edge to edge: tilted 3D orbits and their
-          meteors, scroll-reactive speed (see ui/OrbitField). Stars, shooting
-          stars and the pointer-following swarm live in the site-wide
-          CosmicField instead, so they cover the whole page rather than just
-          this banner. `w-screen` + `left-1/2` escapes the max-w content
-          column so the orbits truly span the whole viewport. */}
-      <div className="pointer-events-none absolute inset-y-0 left-1/2 -z-20 w-screen -translate-x-1/2">
-        <OrbitField className="size-full" />
-      </div>
       {/* Vignette + text-side scrim keep every label on a dark, auditable
-          background (WCAG AA) while the scene stays full-bleed. */}
+          background (WCAG AA) while the background stays full-bleed. */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 bg-[radial-gradient(130%_100%_at_50%_46%,rgba(0,0,0,0.1)_0%,rgba(0,0,0,0.4)_66%,rgba(0,0,0,0.72)_100%)]"
@@ -173,24 +260,38 @@ export function Hero() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 bg-[linear-gradient(90deg,rgba(0,0,0,0.34)_0%,rgba(0,0,0,0.44)_16%,rgba(0,0,0,0.2)_38%,rgba(0,0,0,0.16)_58%,rgba(0,0,0,0.4)_100%)]"
       />
+
+      {/* Banner background ported from the `portfolio_nguyen copy` build: a
+          full-bleed 72px grid with a radial mask. Stars and the pointer swarm
+          still come from the site-wide CosmicField. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2"
+        style={{
+          backgroundImage:
+            "linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px)",
+          backgroundSize: "72px 72px",
+          maskImage:
+            "radial-gradient(ellipse 80% 70% at 50% 40%, black 30%, transparent 75%)",
+          WebkitMaskImage:
+            "radial-gradient(ellipse 80% 70% at 50% 40%, black 30%, transparent 75%)",
+        }}
+      />
+      {/* Violet spotlight that trails the pointer inside the hero. */}
+      <div
+        ref={spotlightRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 -z-10 hidden h-[520px] w-[520px] rounded-full opacity-0 md:block"
+        style={{
+          background: "radial-gradient(circle, rgba(177,140,255,0.15), transparent 65%)",
+        }}
+      />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute bottom-0 left-1/2 -z-10 h-44 w-screen -translate-x-1/2 bg-gradient-to-b from-transparent to-background"
       />
 
-      {/* Decorative background layers */}
-      <div
-        data-parallax="18"
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-24 top-16 -z-10 size-72 rounded-full bg-primary/30 blur-3xl"
-      />
-      <div
-        data-parallax="-12"
-        aria-hidden="true"
-        className="pointer-events-none absolute right-0 top-40 -z-10 size-80 rounded-full bg-accent/25 blur-3xl"
-      />
-
-      <div data-hero-exit className="grid items-center gap-14 lg:grid-cols-[1.12fr_0.88fr]">
+      <div className="grid items-center gap-14 lg:grid-cols-[1.12fr_0.88fr]">
         <div className="flex flex-col items-start">
           <span
             data-hero-fade
@@ -205,6 +306,7 @@ export function Hero() {
 
           <h1
             ref={headingRef}
+            data-hero-name
             className="mt-6 font-display text-[clamp(2.75rem,6vw,5.25rem)] font-semibold leading-[1.02] tracking-[-0.03em] text-foreground"
           >
             {profile.name}
@@ -274,67 +376,30 @@ export function Hero() {
               {profile.location}
             </li>
           </ul>
+
+          {/* Metrics revealed halfway through the pinned deck scroll. */}
+          <dl
+            data-hero-stats
+            className="mt-8 flex w-full max-w-md gap-8 border-t border-border/70 pt-5"
+          >
+            {stats.slice(0, 2).map((stat) => (
+              <div key={stat.label} className="flex flex-col-reverse gap-0.5">
+                <dt className="font-mono text-[10px] uppercase tracking-[0.12em] leading-snug text-muted-foreground">
+                  {stat.label}
+                </dt>
+                <dd className="font-display text-2xl font-semibold tracking-[-0.03em] text-foreground">
+                  <Counter value={stat.value} suffix={stat.suffix} />
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
 
-        {/* Profile panel */}
-        <div data-hero-fade className="relative" data-tilt>
-          <div className="glass rounded-card p-6 md:p-7">
-            <div className="flex items-center gap-4">
-              <Avatar size="lg" priority />
-              <div className="min-w-0">
-                <p className="truncate font-display text-lg font-semibold text-foreground">
-                  {profile.name}
-                </p>
-                <p className="truncate text-sm text-muted-foreground">{profile.role}</p>
-              </div>
-            </div>
-
-            <div className="mt-6">
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-                Core stack
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {HERO_STACK.map((item) => (
-                  <Chip key={item} tone="primary">
-                    {item}
-                  </Chip>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-6 grid grid-cols-2 gap-3">
-              {stats.slice(0, 2).map((stat) => (
-                <div
-                  key={stat.label}
-                  className="rounded-2xl border border-border bg-surface/70 p-4"
-                >
-                  <p className="font-display text-2xl font-semibold text-foreground">
-                    <Counter value={stat.value} suffix={stat.suffix} />
-                  </p>
-                  <p className="mt-1 text-xs leading-snug text-muted-foreground">{stat.label}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface/70 p-4">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Phone size={16} weight="bold" aria-hidden="true" />
-                {profile.phone}
-              </div>
-              <a
-                href={`tel:${profile.phoneHref}`}
-                className="inline-flex items-center gap-1 rounded-pill bg-primary-tint px-3 py-1.5 text-xs font-medium text-primary-text transition-colors duration-200 hover:bg-primary/20"
-              >
-                Call
-                <ArrowUpRight size={13} weight="bold" aria-hidden="true" />
-              </a>
-            </div>
-          </div>
-
-          <div className="mt-4 flex items-center gap-2 pl-1 text-xs text-muted-foreground">
-            <ArrowDown size={14} weight="bold" aria-hidden="true" />
-            {skillGroups.length} skill areas · scroll to explore
-          </div>
+        {/* Four capability cards + the profile card, ported from the
+            `portfolio_nguyen copy` hero. The deck owns its own hover tilt; the
+            section's pinned scroll fans it out and flattens it into a row. */}
+        <div className="relative min-w-0">
+          <StackDeck />
         </div>
       </div>
     </section>

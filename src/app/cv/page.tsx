@@ -63,21 +63,28 @@ export default function CvPage() {
       </header>
 
       <main className="relative mx-auto w-full max-w-4xl flex-1 px-3 py-5 sm:px-6 sm:py-8">
-        <article className="overflow-hidden rounded-card border border-border bg-white shadow-soft">
-          <div
-            className="pointer-events-none h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent"
-            aria-hidden="true"
-          />
-          <Image
-            src={cv.preview}
-            alt={`Curriculum Vitae of ${profile.name}, ${profile.role}`}
-            width={1272}
-            height={1800}
-            priority
-            className="h-auto w-full"
-            sizes="(max-width: 896px) 100vw, 896px"
-          />
-        </article>
+        <div className="flex flex-col gap-5 sm:gap-6">
+          {cv.pages.map((page, index) => (
+            <article
+              key={page.src}
+              className="overflow-hidden rounded-card border border-border bg-white shadow-soft"
+            >
+              <div
+                className="pointer-events-none h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent"
+                aria-hidden="true"
+              />
+              <Image
+                src={page.src}
+                alt={`Curriculum Vitae of ${profile.name}, ${profile.role} — page ${index + 1} of ${cv.pages.length}`}
+                width={page.width}
+                height={page.height}
+                priority={index === 0}
+                className="h-auto w-full"
+                sizes="(max-width: 896px) 100vw, 896px"
+              />
+            </article>
+          ))}
+        </div>
 
         <div className="mt-5 flex flex-col items-center gap-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-center">
           <a

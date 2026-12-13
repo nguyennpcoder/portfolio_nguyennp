@@ -5,6 +5,7 @@ import { education, profile } from "@/data/cv";
 import { SmoothScrollProvider } from "@/components/providers/SmoothScrollProvider";
 import { HydrationSignal } from "@/components/providers/HydrationSignal";
 import { CosmicField } from "@/components/ui/CosmicField";
+import { CustomCursor } from "@/components/ui/CustomCursor";
 
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
@@ -30,27 +31,27 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Nguyen Phuoc Nguyen — Fullstack Developer",
+  title: "Nguyen Phuoc Nguyen — Software Engineer",
   description:
-    "Fullstack Developer building production-grade web apps with Java 17 / Spring Boot 3, React, Next.js and Angular. Secure REST APIs, Kafka & Redis, and multi-gateway payments.",
+    "Software engineer building production web apps with Java 17 / Spring Boot 3, React, Next.js and Angular. Booking engines, secure REST APIs, Redis caching and multi-gateway payments.",
   keywords: [
     "Nguyen Phuoc Nguyen",
+    "Software Engineer",
     "Fullstack Developer",
     "Spring Boot",
     "Java",
     "React",
     "Next.js",
     "Angular",
-    "Kafka",
     "Redis",
     "Portfolio",
   ],
   authors: [{ name: "Nguyen Phuoc Nguyen" }],
   creator: "Nguyen Phuoc Nguyen",
   openGraph: {
-    title: "Nguyen Phuoc Nguyen — Fullstack Developer",
+    title: "Nguyen Phuoc Nguyen — Software Engineer",
     description:
-      "Java 17 / Spring Boot 3 backend, React & Next.js frontend. Secure APIs, event-driven architecture and multi-gateway payments.",
+      "Java 17 / Spring Boot 3 backend, React & Next.js frontend. Secure APIs, real-time WebSocket features and multi-gateway payments.",
     type: "website",
     locale: "en_US",
     images: [{ url: "/avatar.png", width: 720, height: 720, alt: profile.name }],
@@ -88,7 +89,6 @@ const STRUCTURED_DATA = {
     "React",
     "Next.js",
     "Angular",
-    "Apache Kafka",
     "Redis",
     "REST API",
     "OAuth2",
@@ -175,6 +175,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Site-wide deep space: star field + pointer-chasing swarm everywhere,
             and the half planet from the Education section down. */}
         <CosmicField />
+        <CustomCursor />
         <a
           href="#home"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-70 focus:rounded-pill focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-on-primary"

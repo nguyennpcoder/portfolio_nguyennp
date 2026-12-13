@@ -41,7 +41,7 @@ export const profile = {
   linkedinUrl: "https://www.linkedin.com/in/nguyennp-coder/",
   handle: "nguyennpcoder",
   about:
-    "Full-Stack Developer building end-to-end web applications with Java 17 / Spring Boot 3 on the backend and React, Next.js 14, and Angular 17 on the frontend. Strongest in secure REST API design (JWT / OAuth2, RBAC), event-driven services with Kafka and Redis, and multi-gateway payment integrations (VNPay, MoMo, ZaloPay, SePay). Owns a feature from database schema and API design through to SSR/SEO UI and Docker-based deployment, including real-time functionality over WebSocket (STOMP/SockJS).",
+    "Software engineer building end-to-end web systems on Java 17 / Spring Boot 3 and React / Next.js 14. Strongest in booking engines with conflict detection, multi-gateway payment integrations (VNPay, MoMo, ZaloPay, SePay), and JWT/OAuth2 access control — owning each feature from database schema and API design through to production UI. Works with PostgreSQL, MySQL, Redis, and Docker, and cares about clean API contracts, caching strategy, and correctness under concurrent use.",
 } as const;
 
 export type SkillGroup = {
@@ -72,7 +72,6 @@ export const skillGroups: SkillGroup[] = [
       "Spring AOP",
       "REST APIs",
       "WebSocket (STOMP/SockJS)",
-      "Apache Kafka",
     ],
   },
   {
@@ -145,13 +144,13 @@ export const projects: Project[] = [
     name: "Airbnb Booking Platform",
     role: "Fullstack Developer",
     period: "Sep 2025 – Jan 2026",
-    tags: ["Spring Boot 3", "Next.js 14", "WebSocket", "JWT", "Payments"],
+    tags: ["Spring Boot 3.5", "Next.js 14", "TypeScript", "WebSocket", "JWT", "Payments"],
     highlights: [
-      "Built an end-to-end homestay booking platform: a Spring Boot 3 REST API with secure authentication and a server-rendered Next.js 14 frontend optimised for SEO.",
-      "Delivered real-time messaging and booking notifications over WebSocket (STOMP) and SockJS.",
-      "Implemented booking and scheduling logic with availability conflict detection and automated status updates — the most complex piece of the system.",
-      "Integrated four payment gateways (VNPay, MoMo, ZaloPay, SePay) with QR check-in and analytics dashboards.",
-      "Secured the API with Spring Security, JWT, RBAC, SMS verification, and email confirmation.",
+      "Built the booking experience with Next.js 14 App Router and TypeScript: server-rendered listing and detail pages with per-page metadata for better SEO and first load.",
+      "Delivered real-time chat and booking-status updates over WebSocket (STOMP/SockJS), so guests and hosts stay in sync without refreshing.",
+      "Designed the booking and availability engine in Spring Boot, with conflict detection and automated status transitions.",
+      "Integrated 4 payment gateways (VNPay, MoMo, ZaloPay, SePay), QR check-in (ZXing), SMS verification (Twilio), and a revenue dashboard (Recharts).",
+      "Deployed live (Vercel, Render, Supabase) and used by 4–5 active users, covering the full flow from search and booking to payment and QR check-in.",
     ],
     image: {
       src: "/projects/airbnb.jpg",
@@ -174,13 +173,13 @@ export const projects: Project[] = [
     name: "Audi Service Booking",
     role: "Fullstack Developer",
     period: "Apr 2025 – Oct 2025",
-    tags: ["Spring Boot 3", "Spring Data JPA / Hibernate", "React (Vite)", "MySQL", "Redis"],
+    tags: ["Spring Boot 3", "Java 17", "React 18 + Vite", "TypeScript", "MySQL", "Redis"],
     highlights: [
-      "Built the backend service with Spring Boot 3, MySQL, and Redis, including checksum validation and asynchronous transaction handling.",
-      "Built a React (Vite) frontend with a real-time scheduling interface covering slot management and conflict detection.",
-      "Automated PDF invoice generation and revenue dashboard reporting.",
-      "Integrated VNPay, MoMo, and ZaloPay checkout flows plus a customer-support chat.",
-      "Implemented RBAC authentication using Spring Security and JWT.",
+      "Built the React 18 + TypeScript scheduling interface (slot selection, conflict warnings, booking status) — the main customer touchpoint.",
+      "Caught slot conflicts in the UI before submission, preventing double bookings at the point of selection.",
+      "Built a Spring Boot 3 API with 40+ REST controllers on MySQL, using Redis caching (@Cacheable) for frequently read data, secured with JWT and RBAC.",
+      "Automated PDF invoice generation (iText) and a revenue statistics dashboard for the service team.",
+      "Integrated VNPay, MoMo, and ZaloPay checkout and a customer-support chat; deployed live on Firebase Hosting with 2 active users booking services through the platform.",
     ],
     image: {
       src: "/projects/audi.jpg",
@@ -197,12 +196,12 @@ export const projects: Project[] = [
     name: "Apple-Style E-commerce Storefront",
     role: "Fullstack Developer",
     period: "Aug 2024 – Dec 2024",
-    tags: ["Spring Boot", "React (Vite)", "OAuth2 / OIDC", "Redis", "Docker"],
+    tags: ["Spring Boot 3", "Java 17", "React 18 + Vite", "JavaScript (JSX)", "JWT + BCrypt", "Docker"],
     highlights: [
-      "Built a full e-commerce stack — Spring Boot backend and React (Vite) storefront — with reusable components shared across product, cart, and checkout flows.",
-      "Reduced database load by caching product retrieval in Redis.",
-      "Containerised the stack with Docker and Docker Compose for consistent environments.",
-      "Secured authentication with Spring Security, JWT, OAuth2 / OIDC, and RBAC.",
+      "Built the React 18 storefront with reusable components shared across product, cart, and checkout pages, keeping the UI consistent and reducing duplicated code.",
+      "Developed a Spring Boot 3 REST API (9 controllers) for products, cart, orders, and users with Spring Data JPA.",
+      "Secured login and user accounts with Spring Security, JWT, and BCrypt password hashing.",
+      "Containerised frontend and backend with Docker Compose for one-command setup; deployed the storefront live on Firebase Hosting.",
     ],
     image: {
       src: "/projects/apple.jpg",
@@ -217,12 +216,12 @@ export const projects: Project[] = [
     name: "Book Views Online (E-commerce)",
     role: "Backend Developer",
     period: "Apr 2024 – Aug 2024",
-    tags: ["Spring Boot 3", "Angular 17 SSR", "Apache Kafka", "Redis", "Flyway"],
+    tags: ["Spring Boot 3", "Java 17", "Angular 17 SSR", "OAuth2", "Flyway", "VNPay"],
     highlights: [
-      "Designed an event-driven architecture with Apache Kafka and Redis caching, cutting database load and raising throughput on the ordering flow.",
-      "Built a scalable e-commerce platform on Spring Boot 3 (Java 17) with an Angular 17 SSR frontend for performance and SEO.",
-      "Managed MySQL schema migrations with Flyway and documented REST APIs with OpenAPI (Swagger).",
-      "Implemented JWT / OAuth2 authentication with Spring Security and RBAC.",
+      "Built the Spring Boot 3 REST API for the bookstore: catalogue, cart, orders, and VNPay payment.",
+      "Documented the API with Swagger / OpenAPI for the Angular 17 SSR storefront.",
+      "Managed MySQL schema changes with Flyway migrations.",
+      "Implemented JWT / OAuth2 login and role-based access (RBAC) with Spring Security; containerised with Docker and deployed on Railway.",
     ],
     image: {
       src: "/projects/bookview.jpg",
@@ -239,12 +238,12 @@ export const projects: Project[] = [
     name: "VTI Store (B2C E-commerce)",
     role: "Fullstack Developer",
     period: "Jun 2023 – Feb 2024",
-    tags: ["Spring Boot", "React 18", "OAuth2", "Redis", "MySQL", "Flyway", "Docker"],
+    tags: ["Spring Boot 3", "Java 17", "React 18 + Vite", "Redux", "Redis", "Flyway", "Docker"],
     highlights: [
-      "Built a B2C e-commerce application end-to-end: a Spring Boot backend and a React 18 storefront covering product browsing, checkout, and order processing.",
-      "Integrated REST APIs with Redis-backed caching to speed up product search.",
-      "Managed MySQL migrations with Flyway and containerised environments with Docker.",
-      "Implemented authentication with Spring Security, JWT, OAuth2, and RBAC.",
+      "Built a React 18 + Redux storefront covering product browsing, cart, and checkout on a Spring Boot 3 API.",
+      "Implemented a Redis caching layer for product data, switchable through configuration.",
+      "Set up Flyway migrations, Swagger API docs, and Spring Actuator health checks.",
+      "Packaged the backend with a multi-stage Docker build (Maven → Java 17); implemented JWT / OAuth2 authentication with RBAC.",
     ],
     image: {
       src: "/projects/vti.jpg",
@@ -268,8 +267,8 @@ export const education = [
 export const certificates = [
   {
     org: "VTI Academy",
-    detail: "Fullstack web",
-    period: "Jun 2023 – Feb 2024",
+    detail: "Enterprise Passport for Developer (Certificate of Completion, Fullstack Web Track)",
+    period: "Jun 2023 – Jan 2024",
   },
 ];
 
@@ -288,12 +287,17 @@ export const stats = [
 ];
 
 /** Primary CTA links to the in-app viewer at `href`.
- *  `file` is the raw PDF; `preview` is a page-1 raster for reliable mobile viewing. */
+ *  `file` is the raw PDF; `preview` is a page-1 raster for reliable mobile viewing.
+ *  `pages` lists every rendered page, in order — keep in sync with the PDF. */
 export const cv = {
   href: "/cv",
   file: "/CV_NguyenPhuocNguyen_FullstackDeveloper.pdf",
   fileName: "CV_NguyenPhuocNguyen_FullstackDeveloper.pdf",
   preview: "/cv/preview.png",
+  pages: [
+    { src: "/cv/preview.png", width: 1272, height: 1800 },
+    { src: "/cv/preview-2.png", width: 1272, height: 1800 },
+  ],
 } as const;
 
 export const navItems = [

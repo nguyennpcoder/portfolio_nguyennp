@@ -12,7 +12,7 @@ import {
   MapPin,
   Phone,
 } from "@phosphor-icons/react";
-import { cv, profile } from "@/data/cv";
+import { useLocale } from "@/components/providers/LocaleProvider";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Button } from "@/components/ui/Button";
@@ -20,6 +20,8 @@ import { cn } from "@/lib/utils";
 
 export function Contact() {
   const [copied, setCopied] = useState(false);
+  const { t, content } = useLocale();
+  const { profile, cv } = content;
 
   const copyEmail = async () => {
     try {
@@ -38,20 +40,20 @@ export function Contact() {
           <div className="flex flex-col justify-center">
             <Reveal>
               <SectionHeading
-                eyebrow="Contact"
-                title="Let's build something reliable."
-                description="Open to fullstack roles and freelance work. Reach out and I'll reply quickly."
+                eyebrow={t("contact.eyebrow")}
+                title={t("contact.title")}
+                description={t("contact.description")}
               />
             </Reveal>
 
             <Reveal className="mt-8 flex flex-wrap gap-3">
               <Button size="lg" href={`mailto:${profile.email}`}>
                 <EnvelopeSimple size={18} weight="bold" aria-hidden="true" />
-                Send an email
+                {t("contact.sendEmail")}
               </Button>
               <Button size="lg" variant="ghost" href={cv.href}>
                 <FileText size={18} weight="bold" aria-hidden="true" />
-                View CV
+                {t("contact.viewCv")}
               </Button>
             </Reveal>
           </div>
@@ -68,7 +70,7 @@ export function Contact() {
                 </span>
                 <span className="min-w-0">
                   <span className="block font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                    Email
+                    {t("contact.email")}
                   </span>
                   <span className="block truncate text-sm font-medium text-foreground">
                     {profile.email}
@@ -97,7 +99,7 @@ export function Contact() {
               </span>
               <span>
                 <span className="block font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                  Phone
+                  {t("contact.phone")}
                 </span>
                 <span className="block text-sm font-medium text-foreground">{profile.phone}</span>
               </span>
@@ -109,7 +111,7 @@ export function Contact() {
               </span>
               <span>
                 <span className="block font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                  Location
+                  {t("contact.location")}
                 </span>
                 <span className="block text-sm font-medium text-foreground">
                   {profile.location}
@@ -173,7 +175,7 @@ export function Contact() {
           copied ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0",
         )}
       >
-        {copied ? "Email copied to clipboard" : null}
+        {copied ? t("contact.emailCopied") : null}
       </div>
     </section>
   );

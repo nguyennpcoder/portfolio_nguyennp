@@ -11,7 +11,7 @@ import {
   Stack,
 } from "@phosphor-icons/react";
 import type { SkillGroup } from "@/data/cv";
-import { skillGroups } from "@/data/cv";
+import { useLocale } from "@/components/providers/LocaleProvider";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Marquee } from "@/components/ui/Marquee";
@@ -50,6 +50,9 @@ const MARQUEE_ITEMS = [
 ];
 
 export function Skills() {
+  const { t, content } = useLocale();
+  const skillGroups = content.skillGroups;
+
   return (
     <section
       id="skills"
@@ -58,9 +61,9 @@ export function Skills() {
       <div className="mx-auto max-w-6xl px-6 md:px-8">
         <Reveal>
           <SectionHeading
-            eyebrow="Technical skills"
-            title="A fullstack toolkit for production systems."
-            description="Eight areas spanning backend, frontend, data, security, payments and delivery."
+            eyebrow={t("skills.eyebrow")}
+            title={t("skills.title")}
+            description={t("skills.description")}
           />
         </Reveal>
 
@@ -70,7 +73,7 @@ export function Skills() {
             return (
               <article
                 key={group.id}
-                className="group flex flex-col rounded-card border border-border bg-surface/70 p-5 backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-soft"
+                className="group flex flex-col rounded-card border border-border bg-surface/70 p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-soft"
               >
                 <div className="flex items-center gap-3">
                   <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-tint text-primary-text transition-colors duration-300 group-hover:bg-primary group-hover:text-on-primary">

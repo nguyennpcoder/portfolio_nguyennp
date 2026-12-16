@@ -97,7 +97,7 @@ export function OrbitField({ className }: { className?: string }) {
     let last = 0;
     let raf = 0;
     let boost = 1;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
     const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
 
@@ -114,7 +114,7 @@ export function OrbitField({ className }: { className?: string }) {
       const rect = wrap.getBoundingClientRect();
       w = Math.max(1, rect.width);
       h = Math.max(1, rect.height);
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       canvas.style.width = `${w}px`;

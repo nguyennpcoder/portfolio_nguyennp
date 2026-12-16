@@ -1,24 +1,16 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
+import Link from "next/link";
 import Image from "next/image";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  GithubLogo,
-  LockKey,
-  Plus,
-  Sparkle,
-  X,
-} from "@phosphor-icons/react";
-import { projects } from "@/data/cv";
-import { gsap, useGSAP } from "@/lib/gsap";
+import { ArrowRight, ArrowUpRight, GithubLogo, LockKey, Plus, Sparkle, X } from "@phosphor-icons/react";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
+import { rememberProjectsScroll, takeProjectsReturn } from "@/lib/scroll-memory";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Chip } from "@/components/ui/Chip";
-import { TiltCard } from "@/components/ui/TiltCard";
 import { Button } from "@/components/ui/Button";
 
 /**
@@ -56,10 +48,43 @@ function BrowserTabBar({ title }: { title: string }) {
   );
 }
 
+/**
+ * Pinned horizontal track on desktop: the five project cards slide right-to-
+ * left as the page scrolls, each one a single link into its case-study page.
+ * Mobile and reduced motion get a native vertical stack instead.
+ *
+ * The scroll position inside the track is remembered in sessionStorage, so
+ * coming back from a detail page resumes on the card the visitor left from.
+ */
 export function Projects() {
   const pinRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const { scrollTo } = useSmoothScroll();
+  const { t, content } = useLocale();
+  const projects = content.projects;
+
+  // Restore the position the visitor left from. The page can be re-entered
+  // two ways: a hard load (effect runs once) or a client-side `router.back()`
+  // into Next's cached route (only `popstate` fires). The position is applied
+  // repeatedly while ScrollTrigger re-pins the track, so the final write wins
+  // over any native scroll restoration.
+  useEffect(() => {
+    const restore = () => {
+      const target = takeProjectsReturn();
+      if (target === null) return;
+
+      const apply = () => {
+        window.scrollTo({ top: target, behavior: "auto" });
+        ScrollTrigger.refresh();
+      };
+
+      [0, 60, 160, 320, 640, 1000].forEach((delay) => window.setTimeout(apply, delay));
+    };
+
+    restore();
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
 
   useGSAP(
     () => {
@@ -67,8 +92,6 @@ export function Projects() {
       const track = trackRef.current;
       if (!pin || !track) return;
 
-      // Horizontal scroll-pin on desktop; plain vertical stack on small screens
-      // and a static layout under reduced motion.
       const mm = gsap.matchMedia();
       mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
         const getScrollAmount = () =>
@@ -103,20 +126,19 @@ export function Projects() {
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 md:flex-row md:items-end md:justify-between md:px-8">
         <Reveal>
           <SectionHeading
-            eyebrow="Projects"
-            title="Five production projects, end-to-end."
-            description="Booking platforms, e-commerce stacks and service scheduling — backend, frontend and deployment."
+            eyebrow={t("projects.eyebrow")}
+            title={t("projects.title")}
+            description={t("projects.description")}
           />
         </Reveal>
         <Reveal className="hidden shrink-0 lg:block">
           <span className="inline-flex items-center gap-2 rounded-pill border border-border bg-surface/70 px-4 py-2 text-xs text-muted-foreground">
             <Sparkle size={14} weight="bold" className="text-accent-text" aria-hidden="true" />
-            Scroll to move through projects
+            {t("projects.hint")}
           </span>
         </Reveal>
       </div>
 
-      {/* Pinned horizontal track (desktop) / vertical stack (mobile) */}
       <div
         ref={pinRef}
         className="mt-10 lg:mt-0 lg:flex lg:h-svh lg:items-center lg:overflow-hidden"
@@ -126,24 +148,25 @@ export function Projects() {
           className="flex flex-col gap-5 px-6 md:px-8 lg:w-max lg:flex-row lg:items-stretch lg:gap-6"
         >
           {projects.map((project, index) => (
-            <TiltCard
+            <div
               key={project.slug}
               className="lg:w-[min(78vw,420px)] lg:shrink-0"
-              max={4}
             >
-              <article className="group/article flex h-full flex-col overflow-hidden rounded-card border border-border bg-surface/85 shadow-soft backdrop-blur-sm transition-shadow duration-300 hover:shadow-lift">
+              <Link
+                href={`/projects/${project.slug}`}
+                onClick={rememberProjectsScroll}
+                aria-label={`${project.name} — ${t("projects.cardAria")}`}
+                className="group/card relative flex h-full flex-col overflow-hidden rounded-card border border-border bg-surface/85 shadow-soft outline-none transition-[transform,border-color,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:border-line-strong hover:shadow-lift focus-visible:-translate-y-1 focus-visible:border-line-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
                 <BrowserTabBar title={project.name} />
 
-                {/* Representative screenshot framed as the browser page below
-                    the tab strip. Height follows the viewport so the whole card
-                    always fits inside the pinned full-height band. */}
-                <div className="relative h-[clamp(8rem,17svh,11rem)] shrink-0 overflow-hidden border-b border-border">
+                <div className="relative h-[clamp(9rem,20svh,13rem)] shrink-0 overflow-hidden border-b border-border">
                   <Image
                     src={project.image.src}
                     alt={project.image.alt}
                     fill
                     sizes="(min-width: 1024px) 420px, 92vw"
-                    className="object-cover object-top opacity-85 transition-all duration-700 ease-out group-hover/article:scale-[1.04] group-hover/article:opacity-100"
+                    className="object-cover object-top opacity-85 transition-all duration-700 ease-out group-hover/card:scale-[1.05] group-hover/card:opacity-100"
                   />
                   <span
                     aria-hidden="true"
@@ -151,100 +174,74 @@ export function Projects() {
                   />
                   <span
                     aria-hidden="true"
-                    className="absolute left-3.5 top-3.5 flex h-7 items-center rounded-pill border border-white/10 bg-background/70 px-3 font-mono text-[10px] tracking-[0.2em] text-foreground backdrop-blur-md"
+                    className="absolute left-3.5 top-3.5 flex h-7 items-center rounded-pill border border-white/10 bg-background/70 px-3 font-mono text-[10px] tracking-[0.2em] text-foreground "
                   >
                     {String(index + 1).padStart(2, "0")}
                   </span>
                 </div>
 
                 <div className="flex flex-1 flex-col p-5 md:p-6">
-                  <div className="flex flex-wrap gap-2">
-                    {project.tags.map((tag) => (
-                      <Chip key={tag} tone="primary">
-                        {tag}
-                      </Chip>
-                    ))}
-                  </div>
-
-                  <h3 className="mt-3.5 font-display text-xl font-semibold tracking-[-0.02em] text-foreground md:text-2xl">
-                    {project.name}
-                  </h3>
-                  <p className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
                     {project.role} · {project.period}
                   </p>
 
-                  <div className="my-3.5 hairline" />
+                  <h3 className="mt-2 font-display text-xl font-semibold tracking-[-0.02em] text-foreground md:text-2xl">
+                    {project.name}
+                  </h3>
 
-                  <ul className="flex flex-col gap-2.5">
-                    {project.highlights.map((highlight) => (
-                      <li
-                        key={highlight}
-                        className="flex gap-2.5 text-[13px] leading-[1.55] text-muted-foreground lg:text-[13.5px]"
-                      >
-                        <Check
-                          size={15}
-                          weight="bold"
-                          className="mt-0.5 shrink-0 text-primary-text"
-                          aria-hidden="true"
-                        />
-                        <span>{highlight}</span>
-                      </li>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {project.summary}
+                  </p>
+
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {project.tags.slice(0, 3).map((tag) => (
+                      <Chip key={tag} tone="primary" className="px-2.5 py-0.5 text-[11px]">
+                        {tag}
+                      </Chip>
                     ))}
-                  </ul>
-
-                  {/* Source + live deployment */}
-                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {project.repos.map((repo) => (
-                        <a
-                          key={repo.url}
-                          href={repo.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-surface/70 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors duration-200 hover:border-line-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          <GithubLogo size={14} weight="bold" aria-hidden="true" />
-                          {repo.label}
-                          <span className="sr-only">repository on GitHub</span>
-                        </a>
-                      ))}
-                      {project.repos.length === 0 ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-surface/70 px-3 py-1.5 text-xs font-medium text-muted-foreground">
-                          <LockKey size={14} weight="bold" aria-hidden="true" />
-                          Private repository
-                        </span>
-                      ) : null}
-                    </div>
-
-                    {project.demo ? (
-                      <a
-                        href={project.demo}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-pill bg-primary px-3.5 py-1.5 text-xs font-semibold text-on-primary transition-colors duration-200 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        Live demo
-                        <ArrowUpRight size={14} weight="bold" aria-hidden="true" />
-                      </a>
+                    {project.tags.length > 3 ? (
+                      <span className="inline-flex items-center rounded-pill border border-border px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                        +{project.tags.length - 3}
+                      </span>
                     ) : null}
                   </div>
+
+                  <div className="mt-auto flex items-center justify-between gap-3 pt-5">
+                    <span className="inline-flex items-center gap-1.5 text-sm font-medium text-primary-text">
+                      {t("projects.viewCase")}
+                      <ArrowRight
+                        size={15}
+                        weight="bold"
+                        aria-hidden="true"
+                        className="transition-transform duration-300 group-hover/card:translate-x-0.5"
+                      />
+                    </span>
+                    <span className="flex items-center gap-1.5 text-muted-foreground">
+                      {project.repos.length > 0 ? (
+                        <GithubLogo size={16} weight="bold" aria-hidden="true" />
+                      ) : (
+                        <LockKey size={16} weight="bold" aria-hidden="true" />
+                      )}
+                      {project.demo ? (
+                        <ArrowUpRight size={16} weight="bold" aria-hidden="true" />
+                      ) : null}
+                    </span>
+                  </div>
                 </div>
-              </article>
-            </TiltCard>
+              </Link>
+            </div>
           ))}
 
-          {/* End card */}
           <div className="flex lg:w-[min(56vw,320px)] lg:shrink-0">
             <div className="ring-gradient flex w-full flex-col items-start justify-center gap-5 rounded-card p-8">
               <p className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground">
-                Want the full story?
+                {t("projects.ctaTitle")}
               </p>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Every project ships with a Spring Boot backend, secure auth and a modern frontend.
-                Let&apos;s talk about the one closest to your team.
+                {t("projects.ctaBody")}
               </p>
               <Button onClick={() => scrollTo("#contact")}>
-                Get in touch
+                {t("projects.ctaButton")}
                 <ArrowRight size={18} weight="bold" aria-hidden="true" />
               </Button>
             </div>

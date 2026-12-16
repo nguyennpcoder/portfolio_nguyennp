@@ -43,22 +43,35 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     if (reduce) return;
 
     const lenis = new Lenis({
-      // Snappy but still silky: a mid-range lerp settles in ~6 frames, which
-      // keeps the glide without the "laggy" feel of a very low value.
-      lerp: 0.14,
+      // Higher lerp = less per-frame catching up. 0.2 still reads as smooth but
+      // reaches the target in ~4 frames, which keeps the hand-off to
+      // ScrollTrigger (and the pinned decks) crisp instead of trailing.
+      lerp: 0.2,
       smoothWheel: true,
-      // Slightly above 1 so a wheel notch covers more ground per tick.
-      wheelMultiplier: 1.28,
+      // A wheel notch covers more ground, so a section pass needs fewer ticks.
+      wheelMultiplier: 1.4,
       touchMultiplier: 2,
+      // Let touch scroll use the native momentum; emulating it fights Safari.
+      syncTouch: false,
+      // Stop animating entirely once motion is under a pixel.
+      syncTouchLerp: 0.3,
     });
     lenisRef.current = lenis;
 
     // Drive Lenis from GSAP's single ticker and keep ScrollTrigger in sync.
     // The same callback publishes y/velocity for scroll-reactive decorations.
+    let pending = false;
     lenis.on("scroll", (instance) => {
       scrollState.y = instance.scroll;
       scrollState.velocity = instance.velocity;
-      ScrollTrigger.update();
+      // Coalesce updates: several Lenis ticks can land in one frame, and
+      // ScrollTrigger only needs to run once per painted frame.
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(() => {
+        pending = false;
+        ScrollTrigger.update();
+      });
     });
     const raf = (time: number) => lenis.raf(time * 1000);
     gsap.ticker.add(raf);

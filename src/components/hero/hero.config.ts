@@ -32,6 +32,26 @@ export const HERO_CONFIG = {
     tiltMax: 8,
     tiltDuration: 0.6,
     tiltEase: "power3.out",
+    /**
+     * Post-row showcase: the row regathers into one stack, then each card is
+     * brought forward in turn (others recede) before the deck settles back into
+     * the row and the pin releases.
+     */
+    focus: {
+      gatherAt: 0.92,
+      gatherDuration: 0.22,
+      start: 1.18,
+      step: 0.26,
+      duration: 0.16,
+      cardScale: 1.26,
+      cardZ: 90,
+      restScale: 0.82,
+      restOpacity: 0.16,
+      restZ: -70,
+      releaseAt: 2.52,
+      releaseDuration: 0.28,
+      scrollLengthPercent: 220,
+    },
   },
 } as const;
 

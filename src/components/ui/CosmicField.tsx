@@ -109,7 +109,7 @@ function makeFollowers(count: number): Follower[] {
     angle: rand() * TAU,
     radius: 0.16 + rand() * 0.84,
     spin: (rand() > 0.5 ? 1 : -1) * (0.12 + rand() * 0.52),
-    tau: 0.07 + rand() * 0.24,
+    tau: 0.035 + rand() * 0.11,
     size: 0.7 + rand() * 1.5,
     tail: 6 + Math.floor(rand() * 9),
     color: palette[i % palette.length],
@@ -295,9 +295,12 @@ export function CosmicField({
     if (!ctx) return;
 
     const reduce = prefersReducedMotion();
-    const starField = makeStars(starCount);
-    const followers = makeFollowers(swarmCount);
-    const landDots = makeLandDots(1100);
+    // Adaptive budget: the star field is drawn every frame with per-star glow,
+    // so trim it on devices where the extra pixels buy nothing.
+    const light = window.matchMedia("(pointer: coarse)").matches || (navigator.hardwareConcurrency ?? 8) <= 4;
+    const starField = makeStars(Math.round(light ? starCount * 0.55 : starCount));
+    const followers = makeFollowers(Math.max(3, Math.round(light ? swarmCount * 0.6 : swarmCount)));
+    const landDots = makeLandDots(light ? 600 : 1100);
     const shooters: ShootingStar[] = [0, 1].map(() => ({
       active: false,
       x: 0,
@@ -311,7 +314,7 @@ export function CosmicField({
 
     let w = 1;
     let h = 1;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     let time = 0;
     let last = 0;
     let raf = 0;
@@ -354,12 +357,13 @@ export function CosmicField({
       const rect = wrap.getBoundingClientRect();
       w = Math.max(1, rect.width);
       h = Math.max(1, rect.height);
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      skyLayer = null;
       if (!seeded) {
         seeded = true;
         seedFollowers();
@@ -399,20 +403,50 @@ export function CosmicField({
       m.color = Math.random() > 0.5 ? VIOLET_LIGHT : AZURE_LIGHT;
     };
 
-    /** Star field — each star drifts with the pointer at its own depth. */
-    const drawSky = () => {
-      ctx.fillStyle = rgba(WHITE, 1);
+    /**
+     * The star field is baked into an offscreen layer covering the full
+     * parallax range, then blitted once per frame with a fractional offset.
+     * Before this, every star was re-drawn (with a twinkle sine and a sprite
+     * blit for flares) on every frame — the dominant cost while the pointer
+     * moved. Twinkle is now baked in as a static alpha and only the pointer
+     * offset moves the layer.
+     */
+    const PARALLAX_X = 28; // must exceed 14 * depth (max 1)
+    const PARALLAX_Y = 22; // must exceed 11 * depth (max 1)
+    let skyLayer: HTMLCanvasElement | null = null;
+
+    const buildSkyLayer = () => {
+      const layer = document.createElement("canvas");
+      layer.width = Math.round((w + PARALLAX_X * 2) * dpr);
+      layer.height = Math.round((h + PARALLAX_Y * 2) * dpr);
+      const lc = layer.getContext("2d");
+      if (!lc) return null;
+      lc.setTransform(dpr, 0, 0, dpr, 0, 0);
+      lc.fillStyle = rgba(WHITE, 1);
       for (const star of starField) {
-        const twinkle = 0.55 + 0.45 * Math.sin(time * star.speed + star.phase);
-        const a = star.alpha * twinkle;
+        // A fixed twinkle phase sampled once — motion comes from the layer.
+        const a = star.alpha * (0.72 + 0.28 * Math.sin(star.phase + star.speed));
         if (a <= 0.01) continue;
-        const x = star.nx * w + pointer.x * 14 * star.depth;
-        const y = star.ny * h + pointer.y * 11 * star.depth;
-        if (star.flare) drawGlow(ctx, x, y, star.size * 6, WHITE, a * 0.5);
-        ctx.globalAlpha = a;
-        ctx.fillRect(x, y, star.size, star.size);
+        const x = PARALLAX_X + star.nx * w;
+        const y = PARALLAX_Y + star.ny * h;
+        if (star.flare) drawGlow(lc, x, y, star.size * 6, WHITE, a * 0.5);
+        lc.globalAlpha = a;
+        lc.fillRect(x, y, star.size, star.size);
       }
-      ctx.globalAlpha = 1;
+      lc.globalAlpha = 1;
+      return layer;
+    };
+
+    const drawSky = () => {
+      if (!skyLayer) skyLayer = buildSkyLayer();
+      if (!skyLayer) return;
+      // Fractional blit: sub-pixel motion without re-rasterising the stars.
+      const ox = -PARALLAX_X * dpr + pointer.x * 14 * dpr;
+      const oy = -PARALLAX_Y * dpr + pointer.y * 11 * dpr;
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(skyLayer, ox, oy);
+      ctx.restore();
     };
 
     const drawShootingStars = () => {
@@ -739,10 +773,10 @@ export function CosmicField({
       const rawVelocity = Math.abs(scrollState.velocity);
       const target = 1 + (Number.isFinite(rawVelocity) ? Math.min(rawVelocity / 22, 3.2) : 0);
       boost += (target - boost) * Math.min(1, dt * 4);
-      pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 3.2);
-      pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 3.2);
+      pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 9);
+      pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 9);
 
-      const follow = 1 - Math.exp(-dt / 0.11);
+      const follow = 1 - Math.exp(-dt / 0.05);
       pointer.sx += (pointer.px - pointer.sx) * follow;
       pointer.sy += (pointer.py - pointer.sy) * follow;
 

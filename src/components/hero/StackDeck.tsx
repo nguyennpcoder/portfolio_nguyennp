@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { useLocale } from "@/components/providers/LocaleProvider";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { usePageVisible } from "@/lib/hooks";
 import { HERO_CONFIG } from "./hero.config";
@@ -20,6 +21,7 @@ export function StackDeck() {
   const { ref, inView } = useInView<HTMLDivElement>({ rootMargin: "160px 0px" });
   const pageVisible = usePageVisible();
   const active = inView && pageVisible;
+  const { t } = useLocale();
   const settle = useRef<gsap.core.Tween | null>(null);
 
   useGSAP(
@@ -96,7 +98,7 @@ export function StackDeck() {
             <div
               className="deck-stack"
               role="group"
-              aria-label="Selected stack highlights"
+              aria-label={t("deck.stackLabel")}
               tabIndex={0}
             >
               <ApiCard index={0} active={active} />
@@ -111,8 +113,8 @@ export function StackDeck() {
 
       <p className="deck-hint" aria-hidden="true">
         <span className="deck-hint-dot" />
-        <span className="hidden lg:inline">Hover to tilt · scroll to unfold</span>
-        <span className="lg:hidden">Swipe to explore</span>
+        <span className="hidden lg:inline">{t("deck.tiltHint")}</span>
+        <span className="lg:hidden">{t("deck.swipeHint")}</span>
       </p>
     </div>
   );

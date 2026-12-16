@@ -4,6 +4,7 @@ import "./globals.css";
 import { education, profile } from "@/data/cv";
 import { SmoothScrollProvider } from "@/components/providers/SmoothScrollProvider";
 import { HydrationSignal } from "@/components/providers/HydrationSignal";
+import { LocaleProvider } from "@/components/providers/LocaleProvider";
 import { CosmicField } from "@/components/ui/CosmicField";
 import { CustomCursor } from "@/components/ui/CustomCursor";
 
@@ -163,6 +164,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       // Extensions (Grammarly, ColorZilla, dark-mode tools…) inject attributes
       // on <html>/<body> before hydration; that is outside the app's control.
       suppressHydrationWarning
@@ -182,7 +184,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <SmoothScrollProvider>{children}</SmoothScrollProvider>
+        <SmoothScrollProvider>
+          <LocaleProvider>{children}</LocaleProvider>
+        </SmoothScrollProvider>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}

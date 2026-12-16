@@ -59,11 +59,13 @@ export function CustomCursor() {
       raf = requestAnimationFrame(tick);
     };
 
+    document.documentElement.classList.add("custom-cursor-active");
     window.addEventListener("pointermove", onMove, { passive: true });
     document.documentElement.addEventListener("pointerleave", onLeave);
     raf = requestAnimationFrame(tick);
 
     return () => {
+      document.documentElement.classList.remove("custom-cursor-active");
       window.removeEventListener("pointermove", onMove);
       document.documentElement.removeEventListener("pointerleave", onLeave);
       cancelAnimationFrame(raf);

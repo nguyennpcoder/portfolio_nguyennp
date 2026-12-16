@@ -9,7 +9,7 @@ import {
   LinkedinLogo,
   MapPin,
 } from "@phosphor-icons/react";
-import { cv, profile, stats } from "@/data/cv";
+import { useLocale } from "@/components/providers/LocaleProvider";
 import { gsap, SplitText, useGSAP, prefersReducedMotion } from "@/lib/gsap";
 import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
 import { Button } from "@/components/ui/Button";
@@ -22,6 +22,8 @@ export function Hero() {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const spotlightRef = useRef<HTMLDivElement>(null);
   const { scrollTo } = useSmoothScroll();
+  const { t, content } = useLocale();
+  const { profile, stats, cv } = content;
 
   useGSAP(
     () => {
@@ -110,7 +112,7 @@ export function Hero() {
       const mm = gsap.matchMedia();
 
       mm.add(
-        "(min-width: 1280px) and (prefers-reduced-motion: no-preference)",
+        "(min-width: 1024px) and (prefers-reduced-motion: no-preference)",
         () => {
           const cards = gsap.utils.toArray<HTMLElement>(
             section.querySelectorAll("[data-deck-card]"),
@@ -143,7 +145,7 @@ export function Hero() {
             scrollTrigger: {
               trigger: section,
               start: "top top",
-              end: "+=120%",
+              end: `+=${HERO_CONFIG.deck.focus.scrollLengthPercent}%`,
               pin: true,
               pinSpacing: true,
               scrub: 0.8,
@@ -233,6 +235,79 @@ export function Hero() {
             0.5,
           );
 
+          /* Showcase: gather the row back into a single stack, then bring each
+             card forward in turn while the others recede. Ends by restoring
+             the row so the release into the next section is seamless. */
+          const focus = HERO_CONFIG.deck.focus;
+
+          tl.to(
+            cards,
+            {
+              x: 0,
+              xPercent: 0,
+              y: 0,
+              z: 0,
+              rotate: 0,
+              duration: focus.gatherDuration,
+              ease: "power2.inOut",
+              immediateRender: false,
+            },
+            focus.gatherAt,
+          ).to(
+            deck,
+            {
+              xPercent: 0,
+              scale: 1,
+              duration: focus.gatherDuration,
+              ease: "power2.inOut",
+              immediateRender: false,
+            },
+            focus.gatherAt,
+          );
+
+          cards.forEach((_, focusIndex) => {
+            tl.to(
+              cards,
+              {
+                scale: (index: number) =>
+                  index === focusIndex ? focus.cardScale : focus.restScale,
+                z: (index: number) =>
+                  index === focusIndex ? focus.cardZ : focus.restZ,
+                opacity: (index: number) =>
+                  index === focusIndex ? 1 : focus.restOpacity,
+                duration: focus.duration,
+                ease: "power2.inOut",
+                immediateRender: false,
+              },
+              focus.start + focusIndex * focus.step,
+            );
+          });
+
+          tl.to(
+            cards,
+            {
+              scale: 1,
+              z: 0,
+              opacity: 1,
+              xPercent: (index: number) =>
+                (index - 2) * HERO_CONFIG.deck.rowStepPercent,
+              duration: focus.releaseDuration,
+              ease: "power2.inOut",
+              immediateRender: false,
+            },
+            focus.releaseAt,
+          ).to(
+            deck,
+            {
+              xPercent: HERO_CONFIG.deck.rowShiftPercent,
+              scale: HERO_CONFIG.deck.rowScale,
+              duration: focus.releaseDuration,
+              ease: "power2.inOut",
+              immediateRender: false,
+            },
+            focus.releaseAt,
+          );
+
           return () => {
             section.dataset.pinned = "false";
           };
@@ -295,13 +370,13 @@ export function Hero() {
         <div className="flex flex-col items-start">
           <span
             data-hero-fade
-            className="inline-flex items-center gap-2 rounded-pill border border-border bg-surface/70 px-3.5 py-1.5 text-sm text-muted-foreground backdrop-blur-sm"
+            className="inline-flex items-center gap-2 rounded-pill border border-border bg-surface/70 px-3.5 py-1.5 text-sm text-muted-foreground "
           >
             <span className="relative flex size-2">
               <span className="absolute inline-flex size-full rounded-full bg-primary/50" />
               <span className="relative inline-flex size-2 rounded-full bg-primary" />
             </span>
-            Open to fullstack opportunities
+            {t("hero.badge")}
           </span>
 
           <h1
@@ -316,26 +391,24 @@ export function Hero() {
             data-hero-fade
             className="mt-4 font-display text-xl font-medium tracking-[-0.01em] text-muted-foreground md:text-2xl"
           >
-            <span className="text-accent-gradient">{profile.role}</span> — building fintech-scale
-            web systems end-to-end.
+            <span className="text-accent-gradient">{profile.role}</span> {t("hero.tagline")}
           </p>
 
           <p
             data-hero-fade
             className="mt-6 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg"
           >
-            Java 17 / Spring Boot 3 on the backend, React &amp; Next.js on the frontend. Secure
-            REST APIs, event-driven architecture with Kafka and Redis, and multi-gateway payments.
+            {t("hero.intro")}
           </p>
 
           <div data-hero-fade className="mt-8 flex flex-wrap items-center gap-3">
             <Button size="lg" onClick={() => scrollTo("#projects")}>
-              View projects
+              {t("hero.viewProjects")}
               <ArrowRight size={18} weight="bold" aria-hidden="true" />
             </Button>
             <Button size="lg" variant="ghost" href={cv.href}>
               <FileText size={18} weight="bold" aria-hidden="true" />
-              View CV
+              {t("hero.viewCv")}
             </Button>
           </div>
 
